@@ -8,9 +8,7 @@
 
 - Updated vendored dependencies; fixes #226, thanks @taxor03
 
-
 ---
-
 
 ## [0.24.2] 2026-10-25
 
