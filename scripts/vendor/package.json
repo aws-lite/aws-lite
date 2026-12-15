@@ -1,7 +1,7 @@
 {
   "dependencies": {
-    "@aws-sdk/util-dynamodb": "^3.430.0",
-    "@smithy/smithy-client": "^2.1.11",
-    "fast-xml-parser": "^4.3.2"
+    "@aws-sdk/util-dynamodb": "^3.996.10",
+    "@smithy/smithy-client": "^4.15.2",
+    "fast-xml-parser": "^5.12.1"
   }
 }
