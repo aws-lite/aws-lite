@@ -81,7 +81,7 @@ test('Get credentials from env vars', async t => {
 })
 
 test('Get credentials from SSO', async t => {
-  t.plan(18)
+  t.plan(24)
   let homedir, result, request
   let ssoPath = '.aws/sso/cache/1d4488e85b2549abce77758ec396e9e37332312b.json'
 
@@ -166,6 +166,37 @@ test('Get credentials from SSO', async t => {
   }
   catch (err) {
     t.match(err.message, /SSO error: oh noes/, 'SSO API error bubbles')
+  }
+
+  // Non-Error request failures are always surfaced as real Errors with a usable message
+  let failures = [
+    [ { 'content-type': 'application/json' }, { error: 'nope' }, /SSO error: {"error":"nope"}/, 'JSON error without message' ],
+    [ { 'content-type': 'text/plain' }, 'oh noes', /SSO error: oh noes/, 'buffer error' ],
+    [ {}, 'oh noes', /SSO error: oh noes/, 'string error' ],
+    [ {}, undefined, /SSO error: HTTP 400/, 'empty error' ],
+  ]
+  for (let [ responseHeaders, responseBody, expected, type ] of failures) {
+    server.use({ responseStatusCode: 400, responseHeaders, responseBody })
+    try {
+      await getCreds(validSSORequest)
+    }
+    catch (err) {
+      t.match(err.message, expected, `SSO API ${type} bubbles as an Error`)
+      if (!responseBody) t.equal(err.cause.statusCode, 400, 'Original request error is attached as cause')
+    }
+  }
+
+  // Errors thrown while handling a successful response pass through untouched
+  server.use({
+    responseStatusCode: 200,
+    responseHeaders: { 'content-type': 'application/json' },
+    responseBody: { roleCredentials: { accessKeyId: num, secretAccessKey: ok } },
+  })
+  try {
+    await getCreds(validSSORequest)
+  }
+  catch (err) {
+    t.match(err.message, /Access key must be a string/, 'SSO credential validation error passes through')
   }
   mockTmp.reset()
 

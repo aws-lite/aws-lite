@@ -212,10 +212,7 @@ async function getCredsFromSSO (params) {
   }
   catch (err) {
     console.error('Failed to load credentials via AWS IAM Identity Center')
-    if (err?.error?.message) {
-      throw new Error('SSO error: ' + err.error.message)
-    }
-    throw err
+    throw normalizeError(err, 'SSO')
   }
 }
 
@@ -273,10 +270,7 @@ async function getCredsFromIMDS (params) {
     }
     catch (err) {
       console.error('Failed to load credentials via ECS IMDSv2')
-      if (err?.error?.message) {
-        throw new Error('ECS IMDSv2 error: ' + err.error.message)
-      }
-      throw err
+      throw normalizeError(err, 'ECS IMDSv2')
     }
   }
 
@@ -364,12 +358,22 @@ async function getCredsFromIMDS (params) {
       return
     }
 
-    console.error('Failed to load credentials via ECS IMDSv2')
-    if (err?.error?.message) {
-      throw new Error('ECS IMDSv2 error: ' + err.error.message)
-    }
-    throw err
+    console.error('Failed to load credentials via EC2 IMDSv2')
+    throw normalizeError(err, 'EC2 IMDSv2')
   }
+}
+
+// `request` rejects with plain objects (`{ statusCode, headers, error, metadata }`), not Errors
+// Always surface a real Error so callers can rely on `err.message`
+function normalizeError (err, source) {
+  if (err instanceof Error) return err
+  let { error, statusCode } = err
+  let detail
+  if (error?.message) detail = error.message
+  else if (typeof error === 'string' || Buffer.isBuffer(error)) detail = error.toString()
+  else if (error) detail = JSON.stringify(error)
+  else detail = `HTTP ${statusCode}`
+  return new Error(`${source} error: ${detail}`, { cause: err })
 }
 
 function validate (creds) {

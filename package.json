@@ -20,10 +20,10 @@
     "coverage": "nyc --reporter=lcov --reporter=text npm run test:unit",
     "lint": "eslint --fix .",
     "test:live": "cross-env tape 'test/live/**/*-test.js' | tap-arc",
-    "test:plugins": "cross-env tape 'plugins/**/test/**/*-test.mjs' | tap-arc",
+    "test:plugins": "cross-env AWS_EC2_METADATA_DISABLED=true tape 'plugins/**/test/**/*-test.mjs' | tap-arc",
     "test:precommit": "cross-env PRECOMMIT=true npm run gen && npm run lint",
     "test:types": "tsd --files 'test/types/**/*.test-d.ts' --files 'plugins/*/types/**/*.test-d.ts'",
-    "test:unit": "cross-env tape 'test/unit/**/*-test.mjs' | tap-arc",
+    "test:unit": "cross-env AWS_EC2_METADATA_DISABLED=true tape 'test/unit/**/*-test.mjs' | tap-arc",
     "test": "npm run lint && npm run gen && npm run test:types && npm run test:plugins && npm run coverage"
   },
   "simple-git-hooks": {
