@@ -1,6 +1,17 @@
 # aws-lite changelog
 ---
 
+
+## [0.24.3] 2026-12-15
+
+### Fixed
+
+- Updated vendored dependencies; fixes #226, thanks @taxor03
+
+
+---
+
+
 ## [0.24.2] 2026-10-25
 
 ### Fixed
