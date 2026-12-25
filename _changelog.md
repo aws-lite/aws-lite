@@ -1,6 +1,13 @@
 # aws-lite changelog
 ---
 
+## Unreleased
+
+### Fixed
+
+- `S3.PutObject` now uses virtual-hosted-style URLs like every other S3 method, and a custom `host` when publishing chunked payloads; fixes #225
+
+---
 
 ## [0.24.3] 2026-12-15
 
