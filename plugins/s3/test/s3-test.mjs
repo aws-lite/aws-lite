@@ -309,3 +309,24 @@ test('PutObject Content-Length is unchanged for an ASCII string Body', async t =
   let { headers } = await PutObject.request({ Bucket: bucketName, Key: objectNames[1], Body }, putObjectUtils)
   t.equal(headers['content-length'], Buffer.byteLength(Body), 'Content-Length is correct for ASCII strings')
 })
+
+test('PutObject uses the same host and path style as other methods', async t => {
+  t.plan(9)
+  let Key = objectNames[1]
+  let credentials = { accessKeyId: 'foo', secretAccessKey: 'bar' }
+  // Unsigned; checksum in one chunk; checksum in many chunks
+  let variations = [
+    { Body: 'hi' },
+    { Body: 'hi', ApplyChecksum: true },
+    { Body: 'a'.repeat(10000), ApplyChecksum: true, MinChunkSize: 8192 },
+  ]
+  for (let params of variations) {
+    let put = async (Bucket, config) => {
+      let { host, pathPrefix = '', path } = await PutObject.request({ Bucket, Key, ...params }, { config, credentials, region })
+      return `${host}${pathPrefix}${path}`
+    }
+    t.equal(await put(bucketName, {}), `${bucketName}.s3.${region}.amazonaws.com/${Key}`, 'Virtual-hosted-style by default')
+    t.equal(await put('my.bucket', {}), `s3.${region}.amazonaws.com/my.bucket/${Key}`, 'Path-style for a bucket with a period')
+    t.equal(await put(bucketName, { host: 'localhost' }), `localhost/${bucketName}/${Key}`, 'Path-style for a local host')
+  }
+})

@@ -4,7 +4,7 @@ import { createReadStream } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { Readable } from 'node:stream'
 import lib from './lib.mjs'
-const { getHeadersFromParams, getValidateHeaders, parseHeadersToResults } = lib
+const { getHeadersFromParams, getHost, getValidateHeaders, parseHeadersToResults } = lib
 
 const required = true
 const chunkBreak = `\r\n`
@@ -41,9 +41,10 @@ const PutObject = {
     Metadata: { type: 'object', comment: 'Key / value pairs of object metadata; must conform to S3 metadata guidelines', ref: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingMetadata.html' },
   },
   request: async (params, utils) => {
-    let { Bucket, Key, File, Body, MinChunkSize, ApplyChecksum } = params
+    let { Key, File, Body, MinChunkSize, ApplyChecksum } = params
     let { config, credentials, region } = utils
     MinChunkSize = MinChunkSize || minSize
+    const { host, pathPrefix } = getHost(params, utils)
 
     if (File && Body) {
       throw ReferenceError('Only `File` or `Body` can be provided, not both')
@@ -92,7 +93,9 @@ const PutObject = {
         console.error(`[S3.PutObject] publishing unsigned, unchunked payload (${dataSize}b ${type})`)
       }
       return {
-        path: `/${Bucket}/${Key}`,
+        host,
+        pathPrefix,
+        path: `/${Key}`,
         method: 'PUT',
         headers: {
           ...headers,
@@ -110,7 +113,9 @@ const PutObject = {
         console.error(`[S3.PutObject] publishing unsigned, unchunked payload (${dataSize}b ${type})`)
       }
       return {
-        path: `/${Bucket}/${Key}`,
+        host,
+        pathPrefix,
+        path: `/${Key}`,
         method: 'PUT',
         headers,
         payload,
@@ -176,7 +181,8 @@ const PutObject = {
         service: 's3',
         region,
         method: 'PUT',
-        path: `/${Bucket}/${Key}`,
+        host,
+        path: `${pathPrefix || ''}/${Key}`,
         headers,
       }, credentials)
       let seedSignature = canonicalReq.headers.Authorization.split('Signature=')[1]
